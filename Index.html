@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>機台檢查確認表</title>
+</head>
+<body>
+  <h2>📝 機台檢查確認表</h2>
+  <form id="uploadForm">
+    <label>日期</label>
+    <input type="date" id="date" required><br><br>
+
+    <label>員工姓名</label>
+    <select id="employee" required>
+      <option value="阿洛伊Aloy">阿洛伊 Aloy</option>
+      <option value="美川XUYEN">美川 XUYEN</option>
+      <option value="巴古BAGUS">巴古 BAGUS</option>
+      <option value="布迪BUDI">布迪 BUDI</option>
+    </select><br><br>
+
+    <label>機台</label>
+    <select id="machine" required>
+      <option value="630-1">630-1</option>
+      <option value="630-2">630-2</option>
+      <option value="500">500</option>
+    </select><br><br>
+
+    <div id="photos"></div>
+    <button type="submit">送出</button>
+  </form>
+
+<script>
+const items = Array.from({length:16}, (_,i)=>`檢查項目${i+1}`);
+const photosDiv = document.getElementById('photos');
+items.forEach((item, idx) => {
+  photosDiv.innerHTML += `
+    <label>${idx+1}. ${item}</label>
+    <input type="file" id="photo-${idx+1}" accept="image/*" capture="camera" required><br><br>
+  `;
+});
+
+// 小工具：檔案轉 base64
+const fileToDataURL = file => new Promise((res,rej)=>{
+  const r=new FileReader();
+  r.onload=e=>res(e.target.result);
+  r.onerror=rej;
+  r.readAsDataURL(file);
+});
+
+document.getElementById('uploadForm').addEventListener('submit', async e=>{
+  e.preventDefault();
+
+  const date = document.getElementById('date').value;
+  const employee = document.getElementById('employee').value;
+  const machine = document.getElementById('machine').value;
+
+  const photos = [];
+  for (let i=1;i<=items.length;i++){
+    const file=document.getElementById(`photo-${i}`).files[0];
+    if(!file){ alert(`第 ${i} 項沒拍照`); return; }
+    const dataUrl = await fileToDataURL(file);
+    photos.push({ name:`photo-${i}.jpg`, dataUrl });
+  }
+
+  const payload = { date, employee, machine, photos };
+
+  const resp = await fetch("https://script.google.com/macros/s/AKfycbwckQnh0v3TFKDtV8sO_vNKTCNgpM68XX8s_tKfjhwa5ON8rFbTLD71Rr0ZbVI5-fOu/exec", {
+    method:"POST",
+    body: JSON.stringify(payload)
+  });
+
+  const result = await resp.json();
+  if(result.ok){
+    alert(`✅ 已成功上傳 ${result.saved} 張照片`);
+  } else {
+    alert("❌ 錯誤："+ result.error);
+  }
+});
+</script>
+</body>
+</html>
